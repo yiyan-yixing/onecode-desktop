@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent 工作台 · 横向与纵向对比（2026-11-26）</title>
+<style>
+  :root{
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+    --l1:#86b6ef; --l2:#5598e7; --l3:#2a78d6; --l4:#184f95;
+    --accent:#2a78d6; --accent-ink:#ffffff;
+    --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+    --wash:rgba(42,120,214,.07);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+      --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+      --l1:#184f95; --l2:#256abf; --l3:#3987e5; --l4:#86b6ef;
+      --accent:#3987e5; --accent-ink:#0b0b0b;
+      --wash:rgba(57,135,229,.12);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --l1:#184f95; --l2:#256abf; --l3:#3987e5; --l4:#86b6ef;
+    --accent:#3987e5; --accent-ink:#0b0b0b;
+    --wash:rgba(57,135,229,.12);
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--page); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:14px; line-height:1.55;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 64px}
+
+  header{border-bottom:1px solid var(--grid);padding-bottom:18px;margin-bottom:8px}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:.01em}
+  .sub{margin:0;color:var(--ink2);font-size:13px}
+  .sub b{color:var(--ink);font-weight:600}
+
+  h2{font-size:15px;margin:34px 0 4px;letter-spacing:.02em}
+  h2 .dim{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+  .note{margin:0 0 14px;color:var(--ink2);font-size:12.5px}
+
+  /* ---------- legend ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:14px;font-size:12px;color:var(--ink2)}
+  .sw{display:inline-flex;align-items:center;gap:6px}
+  .sw i{width:14px;height:14px;border-radius:3px;display:block;background:var(--l3)}
+  .sw i.b0{background:transparent;box-shadow:inset 0 0 0 1px var(--axis)}
+  .sw i.goal{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .theme-btn{margin-left:auto;border:1px solid var(--ring);background:var(--surface);color:var(--ink2);
+    border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer}
+  .theme-btn:hover{color:var(--ink)}
+
+  /* ---------- A. matrix ---------- */
+  .matrix{display:grid;grid-template-columns:168px repeat(6,1fr);gap:2px;background:transparent}
+  .mh{font-size:12px;color:var(--ink2);padding:0 6px 6px;text-align:center;line-height:1.25}
+  .mh small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+  .rh{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 0;
+      border-right:1px solid var(--grid)}
+  .rh b{color:var(--ink);font-weight:600;display:block;line-height:1.3}
+  .rh b a{color:inherit;text-decoration:none;border-bottom:1px solid transparent}
+  .rh b a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+  .rh .repo{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;
+    color:var(--muted);margin-top:1px;word-break:break-all}
+  .rh .repo a{color:inherit;text-decoration:none}
+  .rh .repo a:hover{color:var(--accent);text-decoration:underline}
+  .rh small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+  .rowsep{grid-column:1/-1;height:1px;background:var(--grid);margin:6px 0}
+  .cell{
+    position:relative;min-height:40px;border-radius:4px;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:600;letter-spacing:.02em;cursor:default;
+  }
+  .cell.lv4{background:var(--l4);color:#ffffff}
+  .cell.lv3{background:var(--l3);color:#ffffff}
+  .cell.lv2{background:var(--l2);color:#0b0b0b}
+  .cell.lv1{background:var(--l1);color:#0b0b0b}
+  /* 深色模式里渐变方向反了：最暗的两级要白字，最亮的两级要黑字 */
+  :root[data-theme="dark"] .cell.lv1,
+  :root[data-theme="dark"] .cell.lv2{color:#ffffff}
+  :root[data-theme="dark"] .cell.lv3,
+  :root[data-theme="dark"] .cell.lv4{color:#0b0b0b}
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])) .cell.lv1,
+    :root:where(:not([data-theme="light"])) .cell.lv2{color:#ffffff}
+    :root:where(:not([data-theme="light"])) .cell.lv3,
+    :root:where(:not([data-theme="light"])) .cell.lv4{color:#0b0b0b}
+  }
+  .cell.lv0{background:transparent;box-shadow:inset 0 0 0 1px var(--grid);color:var(--muted);font-weight:400}
+  .cell.goal{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);font-weight:600}
+  .cell.us{box-shadow:inset 0 0 0 1px var(--ring)}
+  .rh.us{padding-left:6px;border-left:2px solid var(--accent)}
+
+  /* ---------- B. ladder ---------- */
+  .ladder{border:1px solid var(--grid);border-radius:8px;overflow:hidden;background:var(--surface)}
+  .layer{display:grid;grid-template-columns:52px 150px 1fr 132px;gap:0;border-bottom:1px solid var(--grid);
+    align-items:stretch;min-height:62px}
+  .layer:last-child{border-bottom:0}
+  .layer .tag{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);
+    border-right:1px solid var(--grid);font-variant-numeric:tabular-nums}
+  .layer .name{padding:10px 12px;border-right:1px solid var(--grid)}
+  .layer .name b{display:block;font-size:13px}
+  .layer .name span{display:block;color:var(--muted);font-size:10.5px;margin-top:2px;line-height:1.35}
+  .layer .who{padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-content:center}
+  .chip{font-size:11px;border:1px solid var(--ring);border-radius:999px;padding:2px 9px;color:var(--ink2);
+    background:var(--page);white-space:nowrap}
+  .chip.lead{border-color:var(--accent);color:var(--accent)}
+  .layer .act{padding:10px 12px;display:flex;align-items:center;font-size:11.5px;color:var(--ink2);
+    border-left:1px solid var(--grid)}
+  .layer .act code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--ink)}
+  .layer.empty{background:var(--wash)}
+  .layer.empty .name b{color:var(--crit)}
+
+  .status{font-size:11px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;
+    border:1px solid var(--ring)}
+  .status .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .s-empty .dot{background:var(--crit)} .s-empty{color:var(--crit);border-color:var(--crit)}
+  .s-half .dot{background:var(--warn)} .s-half{color:var(--ink2)}
+  .s-full .dot{background:var(--good)} .s-full{color:var(--ink2)}
+
+  /* ---------- C. map ---------- */
+  .mapwrap{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:8px 10px 4px}
+  svg{display:block;width:100%;height:auto}
+  .axis{stroke:var(--axis);stroke-width:1}
+  .tick{fill:var(--muted);font-size:11px}
+  .quad{fill:var(--muted);font-size:11px;letter-spacing:.06em}
+  .pt{stroke:var(--surface);stroke-width:2}
+  .pt-other{fill:var(--ink2)}
+  .pt-us{fill:var(--accent)}
+  .pt-goal{fill:none;stroke:var(--accent);stroke-width:2}
+  .lab{fill:var(--ink);font-size:11.5px}
+  .lab-mut{fill:var(--ink2);font-size:11px}
+  .lab-us{fill:var(--accent);font-size:11.5px;font-weight:600}
+
+  /* ---------- table ---------- */
+  details{margin-top:34px;border-top:1px solid var(--grid);padding-top:14px}
+  summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
+  table{border-collapse:collapse;margin-top:12px;font-size:12px;width:100%}
+  th,td{border-bottom:1px solid var(--grid);padding:6px 8px;text-align:left}
+  th{color:var(--muted);font-weight:500;font-size:11px}
+  td.n{text-align:center;font-variant-numeric:tabular-nums}
+  th:nth-child(n+2),td:nth-child(n+2){width:11%;text-align:center}
+  td:first-child{width:34%}
+  td a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ring)}
+  td a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+  td .repo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--muted)}
+  td .repo a{color:var(--muted);border-bottom:0}
+  td .repo a:hover{color:var(--accent);text-decoration:underline}
+  [data-url]{cursor:pointer}
+  .pt[data-url]:hover{stroke:var(--accent);stroke-width:3}
+
+  footer{margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.7}
+  footer b{color:var(--ink2);font-weight:600}
+
+  /* ---------- tooltip ---------- */
+  #tip{position:fixed;pointer-events:none;z-index:50;background:var(--ink);color:var(--surface);
+    font-size:11.5px;line-height:1.45;padding:7px 10px;border-radius:6px;max-width:280px;opacity:0;
+    transform:translateY(4px);transition:opacity .1s ease,transform .1s ease;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+  #tip.on{opacity:1;transform:translateY(0)}
+  #tip b{color:var(--surface)}
+
+  @media (max-width:820px){
+    .matrix{grid-template-columns:118px repeat(6,1fr)}
+    .rh small{display:none}
+    .layer{grid-template-columns:44px 112px 1fr;grid-template-rows:auto auto}
+    .layer .act{grid-column:2/4;border-left:0;border-top:1px solid var(--grid);padding-top:6px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>agent 工作台 · 横向与纵向对比</h1>
+  <p class="sub">8 家 + 我们 ｜ 6 个维度 ｜ 6 层抽象 ｜ 口径：2026-11-26 <b>实读仓库与文档</b>，不采信二手评级</p>
+  <div class="legend">
+    <span class="sw"><i class="b0"></i>无</span>
+    <span class="sw"><i style="background:var(--l1)"></i>初</span>
+    <span class="sw"><i style="background:var(--l2)"></i>中</span>
+    <span class="sw"><i style="background:var(--l3)"></i>强</span>
+    <span class="sw"><i style="background:var(--l4)"></i>很强</span>
+    <span class="sw"><i class="goal"></i>目标（未实现）</span>
+    <button class="theme-btn" id="themeBtn" type="button">切换深/浅色</button>
+  </div>
+</header>
+
+<!-- ============ A. 横向 ============ -->
+<h2>横向 · 谁在哪一格 <span class="dim">产品 × 能力</span></h2>
+<p class="note">6 列里前 5 列都有人做到「很强」；<b>第 6 列（证据）没有一家到「很强」，最高的「强」只有一个 14 星的单人项目（Istota）</b>。</p>
+
+<div class="matrix" id="matrix">
+  <div class="mh"></div>
+  <div class="mh">本地优先<small>能否本地闭环</small></div>
+  <div class="mh">记忆<small>自有记忆层</small></div>
+  <div class="mh">数字个体<small>agent 身份可分享</small></div>
+  <div class="mh">多机协作<small>跨机器执行</small></div>
+  <div class="mh">组织管理<small>项目/任务/角色</small></div>
+  <div class="mh" style="color:var(--accent)">证据<small>可复核验收</small></div>
+</div>
+
+<!-- ============ B. 纵向 ============ -->
+<h2>纵向 · 六层梯子 <span class="dim">从「谁在干活」到「为什么算完成」</span></h2>
+<p class="note">下面五层都有人占住了；最上面一层只有 <b>Istota</b> 摸到边（任务队列 + 使用记录），其余全停在「记录发生了什么」。</p>
+
+<div class="ladder">
+  <div class="layer empty">
+    <div class="tag">L6</div>
+    <div class="name"><b>证据</b><span>把「为什么算完成」做成对象</span></div>
+    <div class="who"><span class="chip lead">Istota</span><span class="chip">任务队列 + 使用记录</span><span class="status s-half"><span class="dot"></span>半占</span></div>
+    <div class="act"><code>F8 / F19</code></div>
+  </div>
+  <div class="layer">
+    <div class="tag">L5</div>
+    <div class="name"><b>组织</b><span>公司怎么管：项目/任务/角色</span></div>
+    <div class="who"><span class="chip lead">Wemux</span><span class="chip">OpenHands</span><span class="status s-half"><span class="dot"></span>半占</span></div>
+    <div class="act"><code>F3 Board</code></div>
+  </div>
+  <div class="layer">
+    <div class="tag">L4</div>
+    <div class="name"><b>协作</b><span>谁和谁在一件事上</span></div>
+    <div class="who"><span class="chip lead">Synapse</span><span class="chip">Commonly</span><span class="status s-full"><span class="dot"></span>已占</span></div>
+    <div class="act"><code>F23</code></div>
+  </div>
+  <div class="layer">
+    <div class="tag">L3</div>
+    <div class="name"><b>记忆</b><span>记住什么、怎么取回</span></div>
+    <div class="who"><span class="chip lead">Letta</span><span class="chip">Synapse</span><span class="chip">Memoh</span><span class="status s-full"><span class="dot"></span>已占</span></div>
+    <div class="act"><code>F18 / F19</code></div>
+  </div>
+  <div class="layer">
+    <div class="tag">L2</div>
+    <div class="name"><b>边界</b><span>在哪执行、代码出不出机器</span></div>
+    <div class="who"><span class="chip lead">Wemux</span><span class="chip">OpenHands</span><span class="chip">Memoh</span><span class="status s-full"><span class="dot"></span>已占</span></div>
+    <div class="act"><code>F20</code></div>
+  </div>
+  <div class="layer">
+    <div class="tag">L1</div>
+    <div class="name"><b>主体</b><span>谁在干活：agent 身份</span></div>
+    <div class="who"><span class="chip lead">OpenHands</span><span class="chip">Commonly</span><span class="chip">Synapse</span><span class="chip">Memoh</span><span class="status s-full"><span class="dot"></span>已占</span></div>
+    <div class="act"><code>F15 ACP</code></div>
+  </div>
+</div>
+
+<!-- ============ C. 俯视 ============ -->
+<h2>俯视 · 谁和谁挤在一起 <span class="dim">执行边界 × 抽象层</span></h2>
+<p class="note">横轴越右越本地，纵轴越上越靠近「对话 / 组织」。右上角是三条路线的交汇点；<b>蓝点是 OneCode</b>——我们现在在最右下，目标在右上。</p>
+
+<div class="mapwrap">
+  <svg viewBox="0 0 640 430" role="img" aria-label="产品定位散点图：横轴为执行边界（云到本地），纵轴为抽象层（进程到组织）">
+    <!-- plot area: x 70..600, y 30..360 -->
+    <line class="axis" x1="70" y1="360" x2="600" y2="360"></line>
+    <line class="axis" x1="70" y1="30" x2="70" y2="360"></line>
+    <text class="tick" x="70" y="382">云为中心</text>
+    <text class="tick" x="600" y="382" text-anchor="end">本地闭环</text>
+    <text class="tick" x="46" y="366" transform="rotate(-90 46 366)">进程 / agent</text>
+    <text class="tick" x="46" y="120" transform="rotate(-90 46 120)">对话 / 组织</text>
+
+    <text class="quad" x="600" y="44" text-anchor="end">对话 / 组织 × 本地</text>
+    <text class="quad" x="70" y="44">对话 / 组织 × 云</text>
+    <text class="quad" x="600" y="350" text-anchor="end">进程 × 本地</text>
+    <text class="quad" x="70" y="350">进程 × 云</text>
+
+    <!-- gridlines -->
+    <line x1="70" y1="195" x2="600" y2="195" stroke="var(--grid)"></line>
+    <line x1="335" y1="30" x2="335" y2="360" stroke="var(--grid)"></line>
+
+    <!-- points: x=70+530*nx, y=360-330*ny -->
+    <g id="points">
+      <!-- Memoh  (0.12,0.55) -->
+      <circle class="pt pt-other" cx="134" cy="179" r="6.5" data-tip="Memoh ｜ 云为中心，每 bot 一台云电脑，组织层初级"></circle>
+      <text class="lab-mut" x="148" y="183">Memoh</text>
+
+      <!-- OpenHands (0.42,0.58) -->
+      <circle class="pt pt-other" cx="293" cy="169" r="6.5" data-tip="Agent Canvas ｜ 自托管多后端，agent 级，组织层偏研发"></circle>
+      <text class="lab-mut" x="307" y="164">OpenHands</text>
+
+      <!-- Letta (0.50,0.30) -->
+      <circle class="pt pt-other" cx="335" cy="261" r="6.5" data-tip="Letta ｜ 记忆是一等公民（MemFS），但不是协作产品"></circle>
+      <text class="lab-mut" x="349" y="265">Letta</text>
+
+      <!-- Synapse (0.55,0.93) -->
+      <circle class="pt pt-other" cx="362" cy="53" r="6.5" data-tip="Synapse ｜ Conversation 即运行时边界，抽象层最高；主线停更 2026-07"></circle>
+      <text class="lab-mut" x="376" y="50">Synapse</text>
+
+      <!-- Wemux (0.74,0.73) -->
+      <circle class="pt pt-other" cx="462" cy="119" r="6.5" data-tip="Wemux ｜ 组织即数据模型 + worker-first，Alpha"></circle>
+      <text class="lab-mut" x="476" y="123">Wemux</text>
+
+      <!-- Commonly (0.86,0.58) -->
+      <circle class="pt pt-other" cx="526" cy="169" r="6.5" data-tip="Commonly ｜ pod 里人与各自 agent 同屋；记忆有 pod 级作用域"></circle>
+      <text class="lab-mut" x="540" y="165">Commonly</text>
+
+      <!-- Kora (0.90,0.22) -->
+      <circle class="pt pt-other" cx="536" cy="294" r="6.5" data-tip="Kora ｜ 同名至少三家（记忆引擎 / Kora OS / 多 agent Mac 应用），评级待确认"></circle>
+      <text class="lab-mut" x="520" y="298" text-anchor="end">Kora ?</text>
+
+      <!-- Istota (0.86,0.40) -->
+      <circle class="pt pt-other" cx="526" cy="228" r="6.5" data-tip="Istota ｜ 个人 OS：模块+持久任务队列+凭据代理；唯一摸到「证据」边的一家"></circle>
+      <text class="lab-mut" x="512" y="232" text-anchor="end">Istota</text>
+
+      <!-- OneCode now (0.95,0.28) -->
+      <circle class="pt pt-us" cx="574" cy="268" r="7" data-tip="OneCode 现状 ｜ 本地 + 单机 + 证据台雏形"></circle>
+      <text class="lab-us" x="574" y="246" text-anchor="middle">我们 · 现状</text>
+
+      <!-- OneCode goal (0.90,0.87) -->
+      <path class="pt-goal" d="M547 73 l11 11 l-11 11 l-11 -11 z" data-tip="OneCode 目标 ｜ 本地闭环 + 对话级抽象 + 可复核证据"></path>
+      <text class="lab-us" x="563" y="77">我们 · 目标</text>
+    </g>
+  </svg>
+</div>
+
+<details>
+  <summary>数据表（可读版本）</summary>
+  <table>
+    <thead><tr><th>产品</th><th class="n">本地优先</th><th class="n">记忆</th><th class="n">数字个体</th><th class="n">多机协作</th><th class="n">组织管理</th><th class="n">证据</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/OpenHands/OpenHands" target="_blank" rel="noopener">OpenHands / Agent Canvas</a><br><small class="repo">OpenHands/OpenHands</small></td><td class="n">很强</td><td class="n">中</td><td class="n">很强</td><td class="n">很强</td><td class="n">中</td><td class="n">中</td></tr>
+      <tr><td><a href="https://github.com/Team-Commonly/commonly" target="_blank" rel="noopener">Commonly</a><br><small class="repo">Team-Commonly/commonly</small></td><td class="n">很强</td><td class="n">强</td><td class="n">很强</td><td class="n">中</td><td class="n">初</td><td class="n">中</td></tr>
+      <tr><td><a href="https://github.com/wemux-ai/wemux" target="_blank" rel="noopener">Wemux</a><br><small class="repo">wemux-ai/wemux</small></td><td class="n">很强</td><td class="n">中</td><td class="n">强</td><td class="n">很强</td><td class="n">强</td><td class="n">强</td></tr>
+      <tr><td><a href="https://github.com/zai-org/Synapse" target="_blank" rel="noopener">Synapse</a><br><small class="repo">zai-org/Synapse</small></td><td class="n">强</td><td class="n">强</td><td class="n">很强</td><td class="n">强</td><td class="n">强</td><td class="n">中</td></tr>
+      <tr><td><a href="https://github.com/felinics/Memoh" target="_blank" rel="noopener">Memoh</a><br><small class="repo">felinics/Memoh</small></td><td class="n">中</td><td class="n">强</td><td class="n">很强</td><td class="n">很强</td><td class="n">初</td><td class="n">中</td></tr>
+      <tr><td><a href="https://github.com/letta-ai/letta" target="_blank" rel="noopener">Letta</a><br><small class="repo">letta-ai/letta（活仓 letta-code）</small></td><td class="n">强</td><td class="n">很强</td><td class="n">很强</td><td class="n">初</td><td class="n">初</td><td class="n">无</td></tr>
+      <tr><td>Kora（同名三家）<br><small class="repo"><a href="https://github.com/NarayanaSabari/Kora" target="_blank" rel="noopener">NarayanaSabari/Kora</a> · <a href="https://github.com/Koragraph/Kora" target="_blank" rel="noopener">Koragraph/Kora</a> · <a href="https://github.com/acalatrava/kora" target="_blank" rel="noopener">acalatrava/kora</a></small></td><td class="n">很强</td><td class="n">中</td><td class="n">中</td><td class="n">初</td><td class="n">初</td><td class="n">无</td></tr>
+      <tr><td><a href="https://github.com/istota-project/istota" target="_blank" rel="noopener">Istota</a><br><small class="repo">istota-project/istota</small></td><td class="n">很强</td><td class="n">强</td><td class="n">强</td><td class="n">初</td><td class="n">中</td><td class="n">强</td></tr>
+      <tr><td><b>OneCode 现状</b><br><small class="repo">本地仓 eng/onecode-desktop</small></td><td class="n">很强</td><td class="n">强</td><td class="n">强</td><td class="n">初</td><td class="n">中</td><td class="n">中</td></tr>
+      <tr><td><b>OneCode 目标</b><br><small class="repo">本地仓 eng/onecode-desktop</small></td><td class="n">很强</td><td class="n">很强</td><td class="n">很强</td><td class="n">强</td><td class="n">强</td><td class="n">很强</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:10px">评级口径：<b>很强</b>=这是一等公民且有实现；<b>强</b>=有明确实现但不完整；<b>中</b>=有相关能力、非主线；<b>初</b>=只有雏形或设计；<b>无</b>=没有。</p>
+</details>
+
+<footer>
+  <p><b>为什么这张表比转述的版本多一列。</b>原表五列（本地/记忆/数字个体/多机/组织）里，五家产品各自都有一两项满分；加上「证据」这一列之后，整列最高只有一个单人项目的「强」。这不是大厂想不到，是他们记录「发生了什么」就停了，没有把「为什么算完成」做成对象——而唯一摸到边的那家，做的是资料型系统（模块 + 记录 + 任务队列），不是 agent 控制台。</p>
+  <p><b>Kora 存疑。</b>「Kora」至少对应三个互不相关的项目：`NarayanaSabari/Kora`（图记忆引擎，Apache-2.0）、Kora OS（AI 原生 Linux 桌面，2026-11-10 发布）、`Koragraph/Kora`（多 agent Mac 应用，MIT）。表里的评级对不上任何一家，建议先确认是哪家再定级。</p>
+  <p><b>数据来源：</b>`OpenHands/OpenHands`（94,342★，MIT）｜`Team-Commonly/commonly`（1,414★，Apache-2.0）｜`wemux-ai/wemux`（187★，Apache-2.0，Alpha）｜`zai-org/Synapse`（568★，Apache-2.0，主线停更 2026-07）｜`felinics/Memoh`（2,828★，AGPL-3.0）｜`letta-ai/letta` + `letta-code`（Apache-2.0）｜`acalatrava/kora`（4★，MIT）｜`istota-project/istota`（14★，EUPL-1.2，6,917 commits）。均于 2026-11-26 通过 GitHub API 与官方文档核对。</p>
+  <p>详细拆解：<code>docs/2026-11-26-*.md</code>；对照笔记：<code>knowledge/03-resources/tech/2026-11-26-agent-workplace-nine-way.md</code>。</p>
+</footer>
+
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+(function(){
+  // ---- theme toggle ----
+  var btn=document.getElementById('themeBtn'), root=document.documentElement;
+  var saved=null; try{ saved=localStorage.getItem('viz-theme'); }catch(e){}
+  if(saved) root.setAttribute('data-theme',saved);
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'; }
+    var next = cur==='dark' ? 'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{ localStorage.setItem('viz-theme',next); }catch(e){}
+  });
+
+  // ---- tooltip ----
+  var tip=document.getElementById('tip');
+  function show(e,text){
+    tip.innerHTML=text; tip.classList.add('on');
+    var r=tip.getBoundingClientRect();
+    var x=e.clientX+14, y=e.clientY+14;
+    if(x+r.width>innerWidth-8) x=e.clientX-r.width-14;
+    if(y+r.height>innerHeight-8) y=e.clientY-r.height-14;
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  }
+  function hide(){ tip.classList.remove('on'); }
+  document.addEventListener('mousemove',function(e){
+    var t=e.target.closest('[data-tip]');
+    if(!t){ hide(); return; }
+    show(e,t.getAttribute('data-tip'));
+  });
+  document.addEventListener('mouseleave',hide);
+  document.addEventListener('scroll',hide,{passive:true});
+
+  // ---- 给散点接上仓库链接（点或标签都能点） ----
+  var repoMap={
+    'Memoh':'https://github.com/felinics/Memoh',
+    'Agent Canvas':'https://github.com/OpenHands/OpenHands',
+    'Letta':'https://github.com/letta-ai/letta',
+    'Synapse':'https://github.com/zai-org/Synapse',
+    'Wemux':'https://github.com/wemux-ai/wemux',
+    'Commonly':'https://github.com/Team-Commonly/commonly',
+    'Istota':'https://github.com/istota-project/istota'
+  };
+  document.querySelectorAll('#points [data-tip]').forEach(function(el){
+    var name=el.getAttribute('data-tip').split('｜')[0].trim();
+    var url=repoMap[name];
+    if(!url) return;
+    el.setAttribute('data-url',url);
+    el.setAttribute('data-tip',el.getAttribute('data-tip')+' ｜ 点击打开仓库');
+    var sib=el.nextElementSibling;
+    if(sib && sib.tagName.toLowerCase()==='text') sib.setAttribute('data-url',url);
+  });
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-url]');
+    if(!t) return;
+    window.open(t.getAttribute('data-url'),'_blank','noopener');
+  });
+})();
+</script>
+
+<script>
+/* ---------- 渲染矩阵（数据驱动，便于改口径） ---------- */
+(function(){
+  var LV=['—','初','中','强','很强'];
+  var rows=[
+    {n:'OpenHands',s:'Agent Canvas',url:'https://github.com/OpenHands/OpenHands',repo:'OpenHands/OpenHands',v:[4,2,4,4,2,2],tips:['自托管/多后端','无自有记忆层','ACP 任意 agent','本机/Docker/K8s/Modal','团队 RBAC，偏研发','diff+测试，非可复核对象']},
+    {n:'Commonly',s:'pod',url:'https://github.com/Team-Commonly/commonly',repo:'Team-Commonly/commonly',v:[4,3,4,2,1,2],tips:['本地 daemon','pod 级记忆资产','身份≠运行时','各人自己的机器','pod/成员，初级','对话+认领，无验收对象']},
+    {n:'Wemux',s:'Organization OS',url:'https://github.com/wemux-ai/wemux',repo:'wemux-ai/wemux',v:[4,2,3,4,3,3],tips:['自托管 worker','无自有记忆','actor+runtime','多节点 mesh','workspace→task 完整','回报 diff/日志/产物，最接近']},
+    {n:'Synapse',s:'Conversation 运行时',url:'https://github.com/zai-org/Synapse',repo:'zai-org/Synapse',v:[3,3,4,3,3,2],tips:['自托管（停更）','memory spaces，无损归档','四类参与者','设备+沙箱','workspace/conversation','transcript 全留，无验收']},
+    {n:'Memoh',s:'云电脑',url:'https://github.com/felinics/Memoh',repo:'felinics/Memoh',v:[2,3,4,4,1,2],tips:['以云为默认','可换 provider','每 bot 一台电脑','fleet/多后端','多用户，初级','审批+运行记录']},
+    {n:'Letta',s:'记忆',url:'https://github.com/letta-ai/letta',repo:'letta-ai/letta',v:[3,4,4,1,1,0],tips:['可自托管','MemFS：文件系统+git','持久人格','单机','无','无']},
+    {n:'Kora',s:'待确认',repo:'同名 3 家（见下表）',v:[4,2,2,1,1,0],tips:['本地优先','待确认','待确认','有限','初级','无'],q:true},
+    {n:'Istota',s:'personal OS',url:'https://github.com/istota-project/istota',repo:'istota-project/istota',v:[4,3,3,1,2,3],tips:['自有服务器/Mac VM','Markdown+时序知识图谱+playbook，按人/房间/组作用域','一用户一 agent','单主机','模块+房间/组，非项目制','SQLite 任务队列：重试/确认/取消/stream/用量记录']},
+    {sep:true},
+    {n:'OneCode',s:'我们 · 现状',v:[4,3,3,1,2,2],us:true,tips:['Tauri 本地','.onecode/memory，未 git 化','Claude Code 为主','单机','Board 未做','deliverable+status 雏形']},
+    {n:'OneCode',s:'我们 · 目标',v:[4,4,4,3,3,4],us:true,goal:true,tips:['本地闭环','git 化+分层+提案 diff','ACP 多 agent','worker 抽象','组织模型','可复核证据（唯一空位）']}
+  ];
+  var m=document.getElementById('matrix');
+  rows.forEach(function(r){
+    if(r.sep){ var d=document.createElement('div'); d.className='rowsep'; m.appendChild(d); return; }
+    var rh=document.createElement('div');
+    rh.className='rh'+(r.us?' us':'');
+    var name = r.url ? '<a href="'+r.url+'" target="_blank" rel="noopener">'+r.n+'</a>' : r.n;
+    var repo = r.repo ? (r.url ? '<span class="repo"><a href="'+r.url+'" target="_blank" rel="noopener">'+r.repo+' ↗</a></span>' : '<span class="repo">'+r.repo+'</span>') : '';
+    rh.innerHTML='<div><b>'+name+'</b><small>'+r.s+'</small>'+repo+'</div>';
+    m.appendChild(rh);
+    r.v.forEach(function(v,i){
+      var c=document.createElement('div');
+      var cls='cell lv'+v;
+      if(r.goal) cls='cell goal';
+      c.className=cls;
+      c.textContent = r.goal ? LV[v] : LV[v];
+      var tip = (r.us?'<b>':'' )+r.n+(r.us?'</b>':'')+' · '+r.tips[i];
+      c.setAttribute('data-tip',tip);
+      m.appendChild(c);
+    });
+  });
+})();
+</script>
+</body>
+</html>
